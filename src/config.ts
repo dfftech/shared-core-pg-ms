@@ -31,7 +31,7 @@ const modules: ModuleDefinition[] = MODULES;
 
 export const appConfig: AppConfig = {
   baseName: BASE_NAME,
-  serviceName: parseText(readEnv("SERVICE_NAME"), "shared-core-pg-ms"),
+  serviceName: parseText(readEnv("SERVICE_NAME"), "shared-migrations-pg-ms"),
   version: packageJson.version,
   server: {
     port: parseNumber(process.env.PORT, 4000),
@@ -59,7 +59,7 @@ export const appConfig: AppConfig = {
   },
   kafka: {
     brokers: parseList(readEnv("KAFKA_BROKERS"), ["192.168.1.2:29094"]),
-    clientId: parseText(readEnv("KAFKA_CLIENT_ID"), "shared-core-pg-ms"),
+    clientId: parseText(readEnv("KAFKA_CLIENT_ID"), "shared-migrations-pg-ms"),
     isSsl: parseBoolean(readEnv("KAFKA_SSL"), false),
     sasl: kafkaSasl,
     log: {
