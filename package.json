@@ -1,5 +1,5 @@
 {
-  "name": "dff-core-stack-pg",
+  "name": "shared-core-pg-ms",
   "private": true,
   "version": "0.4.5",
   "description": "DFF core stack: Bun + Elysia 2 service on shared-lib-pg",

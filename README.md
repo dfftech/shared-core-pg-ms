@@ -1,4 +1,4 @@
-# dff-core-stack-pg
+# shared-core-pg-ms
 
 Bun + Elysia 2 + Drizzle (PostgreSQL) core stack, built on **[shared-lib-pg](https://www.npmjs.com/package/shared-lib-pg)** (application, multi-tenant database, request context, Kafka logs, JWT). Utils come from **dff-util** (`CallHbs`, `CallLangText`, `LangCountryCode`, mappers).
 
@@ -64,13 +64,13 @@ Port: `PORT` (default 4000). Other settings: see [Environment variables](#enviro
 ## Docker
 
 ```sh
-docker build -t dff-core-stack-pg .
+docker build -t shared-core-pg-ms .
 docker run --rm -p 8080:8080 \
   -e BASE_NAME=CORE \
-  -e CORE_DB_URL='postgresql://user:pass@host:5432/db' \
+  -e CORE_DB_URL='postgresql://user:***@host:5432/db' \
   -e CORE_API_JWT_SECRET='...' \
   -e CORE_ENCRYPT_KEY='...' \
-  dff-core-stack-pg
+  shared-core-pg-ms
 ```
 
 The image is a two-stage build on `oven/bun` (production dependencies in the first stage, distroless runtime, non-root user `65532`). It sets `PORT=8080`, so map port 8080 (the local default without Docker is 4000). `.dockerignore` excludes `.env*` and `docs`. Only `package.json` is copied for the install, so dependencies are resolved at build time (the lockfile is git-ignored).
@@ -86,7 +86,7 @@ Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY
 | `BASE_NAME` | `-` | Prefix for all other names (upper-cased) |
 | `PORT` | `4000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
-| `<P>_SERVICE_NAME` | `dff-core-stack-pg` | Service name in logs |
+| `<P>_SERVICE_NAME` | `shared-core-pg-ms` | Service name in logs |
 | `<P>_MODULES_DISABLED` | empty | Comma separated module names (as in `src/modules.ts`) to skip |
 | `<P>_DB_URL` | empty | PostgreSQL URL; schema through `?options=-c%20search_path%3D<schema>` |
 | `<P>_DB_POOL_SIZE` | `10` | Pool size |
@@ -102,7 +102,7 @@ Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY
 | `<P>_LOG_RESPONSE` | `true` | Log response bodies |
 | `<P>_LOG_MASK_KEYS` | empty | Extra keys to mask, added to the shared-lib-pg defaults |
 | `<P>_KAFKA_BROKERS` | `192.168.1.2:29094` | Comma separated brokers. Set this explicitly. |
-| `<P>_KAFKA_CLIENT_ID` | `dff-core-stack-pg` | Kafka client id |
+| `<P>_KAFKA_CLIENT_ID` | `shared-core-pg-ms` | Kafka client id |
 | `<P>_KAFKA_SSL` | `false` | TLS to Kafka |
 | `<P>_KAFKA_USERNAME` / `_PASSWORD` / `_SASL_MECHANISM` | empty / empty / `plain` | SASL login. Without a user the service logs an error at start and connects unauthenticated. |
 | `<P>_KAFKA_LOG_SEND` | `false` | Ship request logs to Kafka |
