@@ -1,0 +1,20 @@
+# Promote core version (core DB only)
+curl -sS "http://127.0.0.1:4000/migration/core/0000/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0001/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0002/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0003/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0004/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0005/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0006/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0007/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0008/promote" | jq
+curl -sS "http://127.0.0.1:4000/migration/core/0009/promote" | jq
+
+# Promote core z-order
+curl -sS "http://127.0.0.1:4000/migration/core/z-order/promote" | jq
+
+###
+GET http://127.0.0.1:4000/migration/core/z-order/promote
+
+###
+GET http://127.0.0.1:4000/migration/core/0001/promote
