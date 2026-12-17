@@ -86,13 +86,12 @@ Every variable except `BASE_NAME`, `PORT`, `HOST` and `MIGRATION_DIR` is named `
 | `BASE_NAME` | `-` | Prefix for all other names (upper-cased) |
 | `PORT` | `4000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
-| `<P>_SERVICE_NAME` | `shared-core-pg-ms` | Service name in logs |
+| `<P>_SERVICE_NAME` | `shared-migrations-pg-ms` | Service name in logs |
 | `<P>_MODULES_DISABLED` | empty | Comma separated module names (as in `src/modules.ts`) to skip |
 | `<P>_DB_URL` | empty | PostgreSQL URL; schema through `?options=-c%20search_path%3D<schema>` |
 | `<P>_DB_POOL_SIZE` | `10` | Pool size |
 | `<P>_DB_IDLE_TIMEOUT_MS` | `20000` | Idle connection timeout |
 | `<P>_DB_CONNECT_TIMEOUT_MS` | `10000` | Connect timeout |
-| `<P>_DB_TENANT_EVENTS` | `true` | Tenant events in shared-lib-pg |
 | `<P>_API_JWT_SECRET` | `API_JWT_SECRET` | JWT signing secret. **Always set your own.** |
 | `<P>_API_JWT_KEY` | `API_JWT_KEY` | JWT key name |
 | `<P>_API_JWT_EXPIRES_IN` | `900` | Token lifetime, seconds |
@@ -102,9 +101,10 @@ Every variable except `BASE_NAME`, `PORT`, `HOST` and `MIGRATION_DIR` is named `
 | `<P>_LOG_RESPONSE` | `true` | Log response bodies |
 | `<P>_LOG_MASK_KEYS` | empty | Extra keys to mask, added to the shared-lib-pg defaults |
 | `<P>_KAFKA_BROKERS` | `192.168.1.2:29094` | Comma separated brokers. Set this explicitly. |
-| `<P>_KAFKA_CLIENT_ID` | `shared-core-pg-ms` | Kafka client id |
+| `<P>_KAFKA_CLIENT_ID` | `shared-migrations-pg-ms` | Kafka client id |
 | `<P>_KAFKA_SSL` | `false` | TLS to Kafka |
 | `<P>_KAFKA_USERNAME` / `_PASSWORD` / `_SASL_MECHANISM` | empty / empty / `plain` | SASL login. Without a user the service logs an error at start and connects unauthenticated. |
+| `<P>_KAFKA_TENANT_TRIGGER_TOPIC` | empty | Topic shared-lib-pg listens on for tenant pool reloads (message: a tenant id, `{"tenant":"acme"}`, or `"all"`); empty = off |
 | `<P>_KAFKA_LOG_SEND` | `false` | Ship request logs to Kafka |
 | `<P>_KAFKA_LOG_TOPIC` | `app-logs` | Log topic |
 | `<P>_KAFKA_LOG_FLUSH_MS` / `_BATCH_SIZE` / `_QUEUE_MAX` | `500` / `200` / `10000` | Log batching |

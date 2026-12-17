@@ -31,7 +31,7 @@
     "marked": "18.2.0",
     "nodemailer": "10.5.0",
     "pg": "8.23.1",
-    "shared-lib-pg": "0.0.5",
+    "shared-lib-pg": "0.1.1",
     "typebox": "1.4.7"
   }
 }
