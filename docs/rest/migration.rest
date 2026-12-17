@@ -30,6 +30,9 @@ GET {{hosturl}}/migration/tenants/z-order/promote/all
 ### 8. Promote the tenants z-order on one tenant
 GET {{hosturl}}/migration/tenants/z-order/promote/{{tenant}}
 
+### 8b. Promote the tenants z-order on one tenant (new tenant setup, query param)
+GET {{hosturl}}/migration-tenant?id={{tenant}}
+
 ### 9. Roll back a tenants version on one tenant
 GET {{hosturl}}/migration/tenants/0001/rollback/{{tenant}}
 

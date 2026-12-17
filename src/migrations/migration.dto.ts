@@ -32,11 +32,15 @@ export class MigrationDto {
   static readonly VersionParamsSchema = t.Object({ track: t.String(), version: t.String() });
 
   static readonly TenantParamsSchema = t.Object({ track: t.String(), version: t.String(), tenant: t.String() });
+
+  static readonly TenantQuerySchema = t.Object({ id: t.String() });
 }
 
 export type MigrationVersionParams = Static<typeof MigrationDto.VersionParamsSchema>;
 
 export type MigrationTenantParams = Static<typeof MigrationDto.TenantParamsSchema>;
+
+export type MigrationTenantQuery = Static<typeof MigrationDto.TenantQuerySchema>;
 
 /** Versions and actions found in one pg/ folder ("z-order" is listed when a z-order.yaml applies). */
 export type MigrationCatalog = {

@@ -532,12 +532,13 @@ All routes are `GET`:
 | `/migration/resync` | Deletes the clone and clones the repo again |
 | `/migration/core/:version/promote` | `pg/core` on the core database |
 | `/migration/tenants/:version/promote/:tenant` | `pg/tenants` on one tenant, or every tenant with `all` |
+| `/migration-tenant?id=<tenant>` | `pg/tenants` `z-order` on one tenant (new tenant setup) |
 | `/migration/:tenant/:version/promote` | `pg/{tenant}`, that tenant's own folder, on that tenant's database |
 | same with `rollback` | the rollback folder; `z-order` runs the versions newest first |
 
 `:version` is a version folder (`0001`) or `z-order` (every version of the folder's z-order). One run is **one transaction** per database: every version and file of the run commits together or rolls back together. The transaction creates the target schema when missing (the connection's `search_path`, i.e. the schema of the DB URL) and pins it with `SET LOCAL search_path`. Each `.sql` file is sent as one query, so it may hold many statements. The connection is closed after the run. A failure returns `500 { data: null, error: "unknown", message: "<PostgreSQL message>" }`; the log has the version, file and SQL text. Single-tenant (no `tenants` table): every target runs on the core database.
 
-**New tenants:** not auto-detected. Promote the tenants `z-order` for a new tenant explicitly: `GET /migration/tenants/z-order/promote/:tenant`.
+**New tenants:** not auto-detected. Promote the tenants `z-order` for a new tenant explicitly: `GET /migration-tenant?id=<tenant>` (or `GET /migration/tenants/z-order/promote/:tenant`).
 
 ```sh
 curl -s http://localhost:4000/migration/catalog
