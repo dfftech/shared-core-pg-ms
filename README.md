@@ -537,7 +537,7 @@ All routes are `GET`:
 
 `:version` is a version folder (`0001`) or `z-order` (every version of the folder's z-order). One run is **one transaction** per database: every version and file of the run commits together or rolls back together. The transaction creates the target schema when missing (the connection's `search_path`, i.e. the schema of the DB URL) and pins it with `SET LOCAL search_path`. Each `.sql` file is sent as one query, so it may hold many statements. The connection is closed after the run. A failure returns `500 { data: null, error: "unknown", message: "<PostgreSQL message>" }`; the log has the version, file and SQL text. Single-tenant (no `tenants` table): every target runs on the core database.
 
-**New tenants:** when multi-tenant and `<P>_DB_TENANT_EVENTS` is on, the module LISTENs on `tenant_change` (one connection of the core pool) and promotes the tenants `z-order` on every tenant that becomes active.
+**New tenants:** not auto-detected. Promote the tenants `z-order` for a new tenant explicitly: `GET /migration/tenants/z-order/promote/:tenant`.
 
 ```sh
 curl -s http://localhost:4000/migration/catalog

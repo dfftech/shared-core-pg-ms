@@ -15,7 +15,6 @@ import {
   ALL_TENANTS,
   CORE_TRACK_NAME,
   TENANTS_TRACK,
-  Z_ORDER,
   type MigrationAction,
   type MigrationCatalogView,
   type MigrationRunView,
@@ -105,15 +104,6 @@ export class MigrationService {
   /** Roll back a version (or "z-order", newest first) of a track. */
   RollbackService(track: string, version: string, tenant?: string): Promise<MigrationRunView> {
     return this.runAction("rollback", track, version, tenant);
-  }
-
-  /** New tenant: promote every version of the tenants z-order on that tenant's database. */
-  async PromoteZOrderService(tenant: string): Promise<MigrationRunView> {
-    const fields: MigrationLogFields = { action: "promote", version: Z_ORDER, tenant, track: TENANTS_TRACK };
-    this.log.Info(fields, "new tenant z-order begin");
-    const view = await this.run("promote", Z_ORDER, tenant, TENANTS_TRACK);
-    this.log.Info(fields, "new tenant z-order end");
-    return view;
   }
 
   /** Pulls the repo, then lists { track, versions, actions } of tenants, core and every tenant folder. */
