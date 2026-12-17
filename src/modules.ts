@@ -29,6 +29,8 @@ import { TemplateModule } from "./modules/template/template.module.ts";
 import { TranslationModule } from "./modules/translation/translation.module.ts";
 import { UploadFileModule } from "./modules/upload-file/upload-file.module.ts";
 import { UtilModule } from "./modules/util/util.module.ts";
+import { MigrationModule } from "./migrations/migration.module.ts";
+import { ResourceModule } from "./resources/resource.module.ts";
 
 export const MODULES: ModuleDefinition[] = [
   { name: "health", module: HealthModule },
@@ -61,5 +63,7 @@ export const MODULES: ModuleDefinition[] = [
   { name: "translation", module: TranslationModule },
   { name: "upload-file", module: UploadFileModule },
   { name: "util", module: UtilModule },
+  { name: "migrations", module: MigrationModule },
+  { name: "resources", module: ResourceModule },
 ];
 

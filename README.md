@@ -2,7 +2,7 @@
 
 Bun + Elysia 2 + Drizzle (PostgreSQL) core stack, built on **[shared-lib-pg](https://www.npmjs.com/package/shared-lib-pg)** (application, multi-tenant database, request context, Kafka logs, JWT). Utils come from **dff-util** (`CallHbs`, `CallLangText`, `LangCountryCode`, mappers).
 
-Layout: `src/main.ts` starts the `Application`; `src/config.ts` is the only file that reads env; `src/modules.ts` lists the modules; each module in `src/modules/{x}/` has `{x}.module.ts` → `{x}.controller.ts` → `{x}.service.ts` → `{x}.repository.ts` (+ `dto`, `mapper`, `entity`), following shared-lib-pg's `CODING_RULES.md`.
+Layout: `src/main.ts` starts the `Application`; `src/config.ts` is the only file that reads env; `src/modules.ts` lists the modules; each module in `src/modules/{x}/` has `{x}.module.ts` → `{x}.controller.ts` → `{x}.service.ts` → `{x}.repository.ts` (+ `dto`, `mapper`, `entity`), following shared-lib-pg's `CODING_RULES.md`. Two more folders, `src/migrations/` and `src/resources/`, run the SQL migrations and serve the files of the migration repo (see [Migrations](#migrations) and [Resources](#resources)).
 
 Typical cookie: `cookie: token:<jwt>`, `x-tenant-id: <tenant>`, optional `x-branch-id: <branch>` (read by shared-lib-pg's `appPlugin`, logged as `branch_id`, available via `branch_id()` from `shared-lib-pg`, forwarded by `AppHttp`).
 
@@ -12,7 +12,7 @@ REST Client request files live under `docs/rest/` (one `.rest` file per module).
 
 ## Contents
 
-[Prerequisites](#prerequisites) · [Run](#run) · [Docker](#docker) · [Environment variables](#environment-variables) · [Common conventions](#common-conventions) · [Health](#health) · [App settings](#app-settings) · [App constants](#app-constants) · [Query load / list / report](#query-load-constants-and-settings) · [Locale](#locale) · [Site content](#site-content) · [Translation](#translation) · [Templates and mail](#templates-and-mail) · [Auth](#auth-and-mail) · [OTP](#otp-verification) · [JWT](#jwt) · [Profile](#profile) · [Address](#address-and-profile-address) · [Enquiry](#enquiry) · [Menus](#menus-and-access) · [S3 / SSS](#s3--sss) · [Upload file](#upload-file) · [CSV SSE](#csv-sse) · [Mapping](#mapping) · [Authorization](#authorization) · [Known limitations](#known-limitations) · [REST Client requests](#rest-client-requests)
+[Prerequisites](#prerequisites) · [Run](#run) · [Docker](#docker) · [Environment variables](#environment-variables) · [Common conventions](#common-conventions) · [Health](#health) · [App settings](#app-settings) · [App constants](#app-constants) · [Query load / list / report](#query-load-constants-and-settings) · [Locale](#locale) · [Site content](#site-content) · [Translation](#translation) · [Templates and mail](#templates-and-mail) · [Auth](#auth-and-mail) · [OTP](#otp-verification) · [JWT](#jwt) · [Profile](#profile) · [Address](#address-and-profile-address) · [Enquiry](#enquiry) · [Menus](#menus-and-access) · [S3 / SSS](#s3--sss) · [Upload file](#upload-file) · [CSV SSE](#csv-sse) · [Mapping](#mapping) · [Authorization](#authorization) · [Migrations](#migrations) · [Resources](#resources) · [Known limitations](#known-limitations) · [REST Client requests](#rest-client-requests)
 
 ---
 
@@ -79,7 +79,7 @@ The image is a two-stage build on `oven/bun` (production dependencies in the fir
 
 ## Environment variables
 
-Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY>` (with `BASE_NAME=CORE`, `DB_URL` becomes `CORE_DB_URL`). `src/config.ts` is the only file that reads the environment. `.env.example` lists the common ones.
+Every variable except `BASE_NAME`, `PORT`, `HOST` and `MIGRATION_DIR` is named `${BASE_NAME}_<KEY>` (with `BASE_NAME=CORE`, `DB_URL` becomes `CORE_DB_URL`). `src/config.ts` is the only file that reads the environment. `.env.example` lists the common ones.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -112,6 +112,10 @@ Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY
 | `<P>_MAIL_*` | see [Env fallback](#env-fallback-smtp--s3) | SMTP fallbacks |
 | `<P>_MAIL_GRAPH_TENANT_ID` / `_CLIENT_ID` / `_CLIENT_SECRET` / `_SENDER` | empty | Microsoft Graph mail fallbacks |
 | `<P>_S3_*` | see [Env fallback](#env-fallback-smtp--s3) | S3 fallbacks |
+| `<P>_REPO_URL` | empty | Git repo (HTTPS) of [migrations](#migrations) and [resources](#resources). Empty: no clone, both read `MIGRATION_DIR` as it is. |
+| `<P>_REPO_TOKEN` | empty | Access token for `<P>_REPO_URL` (required when the URL is set) |
+| `<P>_REPO_BRANCH` | `main` | Branch to clone |
+| `MIGRATION_DIR` | `./.migration` | Clone dir (not prefixed). Must be writable; the Docker image sets `/app/.migration`. |
 
 ---
 
@@ -514,6 +518,52 @@ Response `data` is a menu tree sorted by `priority`:
 
 ---
 
+## Migrations
+
+Folder `src/migrations/` (module `migrations`). Runs the SQL of the migration repo on the core database and on tenant databases with plain `pg` (no Drizzle), on shared-lib-pg's connection pools (`database.corePool()`, `database.tenantPool(id)`).
+
+The repo (`<P>_REPO_URL`, branch `<P>_REPO_BRANCH`) is cloned into `MIGRATION_DIR` when the service starts, and pulled (reset to the remote branch) before every run. SQL lives in `pg/{folder}/{version}/{promote|rollback}/`, with a `z-order.yaml` list (`- 0001`) of the `.sql` files in order; `pg/{folder}/z-order.yaml` (else `pg/z-order.yaml`) lists the versions in order.
+
+All routes are `GET`:
+
+| Route | Runs |
+| --- | --- |
+| `/migration/catalog` | Pulls the repo, lists `{ track, versions, actions }` for `tenants` (with `list`: `all` + tenant ids), `core` and every tenant folder |
+| `/migration/resync` | Deletes the clone and clones the repo again |
+| `/migration/core/:version/promote` | `pg/core` on the core database |
+| `/migration/tenants/:version/promote/:tenant` | `pg/tenants` on one tenant, or every tenant with `all` |
+| `/migration/:tenant/:version/promote` | `pg/{tenant}`, that tenant's own folder, on that tenant's database |
+| same with `rollback` | the rollback folder; `z-order` runs the versions newest first |
+
+`:version` is a version folder (`0001`) or `z-order` (every version of the folder's z-order). One run is **one transaction** per database: every version and file of the run commits together or rolls back together. The transaction creates the target schema when missing (the connection's `search_path`, i.e. the schema of the DB URL) and pins it with `SET LOCAL search_path`. Each `.sql` file is sent as one query, so it may hold many statements. The connection is closed after the run. A failure returns `500 { data: null, error: "unknown", message: "<PostgreSQL message>" }`; the log has the version, file and SQL text. Single-tenant (no `tenants` table): every target runs on the core database.
+
+**New tenants:** when multi-tenant and `<P>_DB_TENANT_EVENTS` is on, the module LISTENs on `tenant_change` (one connection of the core pool) and promotes the tenants `z-order` on every tenant that becomes active.
+
+```sh
+curl -s http://localhost:4000/migration/catalog
+curl -s http://localhost:4000/migration/core/z-order/promote
+curl -s http://localhost:4000/migration/tenants/z-order/promote/all
+curl -s http://localhost:4000/migration/local/0000/rollback
+```
+
+---
+
+## Resources
+
+Folder `src/resources/` (module `resources`). Serves files of the same repo clone; each request pulls first and keeps serving the local clone when the remote cannot be reached. No database.
+
+- `GET /content-load?query=<dotted path>`: JSON under the clone root. `locales` merges every locale folder, `locales.en-US` every `*.json` of that folder, `locales.en-US.app` is `app.json`, `locales.en-US.app.name` a key inside it.
+- `GET /media-load?query=<file name>`: the raw file with its MIME type, searched by exact name in `media/`, `assets/` and `public/` (top level first, then sub-folders). A path instead of a name is rejected.
+
+Errors: `400 { error: "INVALID_DATA" }` for a missing or bad query, `404 { error: "NOT_FOUND" }` when nothing matches; `details.message` says why.
+
+```sh
+curl -s "http://localhost:4000/content-load?query=locales.en-US.app"
+curl -s "http://localhost:4000/media-load?query=logo.png" -o logo.png
+```
+
+---
+
 ## Known limitations
 
 These are current behaviours of the code, listed so nobody is surprised. They are tracked for fixing and should be reviewed before production use.
@@ -527,6 +577,7 @@ These are current behaviours of the code, listed so nobody is surprised. They ar
 - Mapping `compute` expressions are evaluated as JavaScript on the server. Access to the mapping save routes is restricted at server level, so only trusted callers can write them.
 - `aiSummary` mappings are a stub and always return `null`.
 - The repository has no core, seed SQL, lockfile or automated tests.
+- The migration and resource routes have no authentication (as in the former migrations service), and `GET /migration/...` runs DDL. Keep them reachable only from inside the network.
 - `elysia` is pinned to a release candidate (`2.0.0-rc.3`) and `shared-lib-pg` to `0.0.1`.
 
 ---
@@ -535,4 +586,4 @@ These are current behaviours of the code, listed so nobody is surprised. They ar
 
 One file per module in `docs/rest/` for the VS Code REST Client extension. Set `@hosturl`, `@authToken` and `@xTenantId` at the top of a file, then use "Send Request" above each `###` block.
 
-Files, each as `docs/rest/<name>.rest`: `address`, `app-constant`, `app-setting`, `auth`, `authorization`, `csv-sse`, `enquiry`, `health`, `jwt`, `locale`, `mail`, `mapping`, `menu-access`, `menu-group`, `menu-link`, `menu-role`, `otp-verification`, `profile`, `profile-address`, `profile-hash`, `query-list`, `query-load`, `query-report`, `site-content`, `sss`, `template`, `translation`, `upload-file`.
+Files, each as `docs/rest/<name>.rest`: `address`, `app-constant`, `app-setting`, `auth`, `authorization`, `csv-sse`, `enquiry`, `health`, `jwt`, `locale`, `mail`, `mapping`, `menu-access`, `menu-group`, `menu-link`, `menu-role`, `migration`, `otp-verification`, `profile`, `profile-address`, `profile-hash`, `query-list`, `query-load`, `query-report`, `resource`, `site-content`, `sss`, `template`, `translation`, `upload-file`.

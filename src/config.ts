@@ -9,10 +9,16 @@ import {
   type AppConfig,
   type ModuleDefinition,
 } from "shared-lib-pg";
+import { join } from "node:path";
 import packageJson from "../package.json" with { type: "json" };
 import { MODULES } from "./modules.ts";
 
 const BASE_NAME = parseText(process.env.BASE_NAME, "-");
+
+const workingDir = process.cwd();
+
+/** Default clone dir of the migration repo (MIGRATION_DIR overrides it, e.g. a writable volume). */
+const DEFAULT_REPO_DIR = join(workingDir, ".migration");
 
 const PREFIX = BASE_NAME.toUpperCase();
 
@@ -81,9 +87,19 @@ function readRaw(key: string): string {
   return readEnv(key) ?? "";
 }
 
+/** Git repo of src/migrations (SQL under pg/) and src/resources (locales/, media/ ...), cloned into dir. */
+export type RepoConfig = {
+  url: string;
+  token: string;
+  branch: string;
+  dir: string;
+};
+
 export type ServiceConfig = {
 
   encryptKey: string;
+
+  repo: RepoConfig;
 
   /** Seconds after exp in which /jwt-regenerate still accepts the token. Keep equal to APISIX lifetime_grace_period. */
   jwtGracePeriod: number;
@@ -125,6 +141,12 @@ export type ServiceConfig = {
 
 export const serviceConfig: ServiceConfig = {
   encryptKey: readRaw("ENCRYPT_KEY"),
+  repo: {
+    url: parseText(readEnv("REPO_URL"), ""),
+    token: parseText(readEnv("REPO_TOKEN"), ""),
+    branch: parseText(readEnv("REPO_BRANCH"), "main"),
+    dir: parseText(process.env.MIGRATION_DIR, DEFAULT_REPO_DIR),
+  },
   jwtGracePeriod: parseNumber(readEnv("API_JWT_GRACE_PERIOD"), 900),
   tokenCookieName: parseText(readEnv("API_TOKEN_COOKIE"), "token"),
   mail: {

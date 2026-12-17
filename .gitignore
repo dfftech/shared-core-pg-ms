@@ -200,3 +200,6 @@ venv/
 ENV/
 env/
 .venv/
+
+# --- Migration repo clone (src/migrations, src/resources) ---
+/.migration/

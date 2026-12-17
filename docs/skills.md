@@ -45,6 +45,13 @@ this.controller.register(routes);
 app.use(routes);
 ```
 
+## Migrations and resources
+
+Two feature folders sit next to `src/modules/` and are registered in `src/modules.ts` like any module (names `migrations`, `resources`). Both read the clone of the migration repo (`src/shared/migration-repo.ts`, config `repo` in `src/config.ts`).
+
+- `src/migrations/`: promote / rollback of the repo's `pg/` SQL. **Plain `pg` only, never Drizzle**: connections come from shared-lib-pg's pools (`database.corePool()`, `database.tenantPool(id)`); each run is one transaction on one connection (`migration.runner.ts`). No `tenantPlugin`: the target database comes from the route.
+- `src/resources/`: `GET /content-load` (JSON) and `GET /media-load` (files) from the clone. No database.
+
 ## Template
 
 `src/modules/address/` is the reference module. Copy its seven files when you add a module.

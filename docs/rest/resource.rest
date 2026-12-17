@@ -1,0 +1,31 @@
+# Environment
+@hosturl = http://localhost:4000
+
+# Resources (src/resources): JSON and media files of the migration repo clone (CORE_REPO_URL).
+
+### 1. Every locale and namespace under locales/
+GET {{hosturl}}/content-load?query=locales
+
+### 2. Every namespace of one locale
+GET {{hosturl}}/content-load?query=locales.en-US
+
+### 3. One namespace file (locales/en-US/app.json)
+GET {{hosturl}}/content-load?query=locales.en-US.app
+
+### 4. One key inside that file
+GET {{hosturl}}/content-load?query=locales.en-US.app.name
+
+### 5. Missing query -> 400 INVALID_DATA
+GET {{hosturl}}/content-load
+
+### 6. Unknown path -> 404 NOT_FOUND
+GET {{hosturl}}/content-load?query=locales.xx-XX
+
+### 7. Media file by name (searched in media/, assets/, public/ and their sub-folders)
+GET {{hosturl}}/media-load?query=photo-3.jpg
+
+### 8. Unknown media -> 404 NOT_FOUND
+GET {{hosturl}}/media-load?query=does-not-exist.jpg
+
+### 9. A path instead of a name -> 400 INVALID_DATA
+GET {{hosturl}}/media-load?query=..%2Fpackage.json

@@ -1,0 +1,40 @@
+# Environment
+@hosturl = http://localhost:4000
+@tenant = local
+
+# Migrations (src/migrations): SQL of the migration repo (CORE_REPO_URL), folder pg/{folder}/{version}/{promote|rollback}.
+# Track "core" -> pg/core on the core DB; "tenants" -> pg/tenants on one tenant or "all"; any other -> pg/{tenant}.
+# Version "z-order" runs every version of the folder's z-order.yaml (in reverse for rollback).
+
+### 1. Catalog (pulls the repo, lists versions and actions of every folder)
+GET {{hosturl}}/migration/catalog
+
+### 2. Resync (deletes the local clone and clones the repo again)
+GET {{hosturl}}/migration/resync
+
+### 3. Promote one core version (core DB)
+GET {{hosturl}}/migration/core/0001/promote
+
+### 4. Promote the core z-order
+GET {{hosturl}}/migration/core/z-order/promote
+
+### 5. Roll back one core version
+GET {{hosturl}}/migration/core/0001/rollback
+
+### 6. Promote a tenants version on every tenant
+GET {{hosturl}}/migration/tenants/0001/promote/all
+
+### 7. Promote the tenants z-order on every tenant
+GET {{hosturl}}/migration/tenants/z-order/promote/all
+
+### 8. Promote the tenants z-order on one tenant
+GET {{hosturl}}/migration/tenants/z-order/promote/{{tenant}}
+
+### 9. Roll back a tenants version on one tenant
+GET {{hosturl}}/migration/tenants/0001/rollback/{{tenant}}
+
+### 10. Tenant folder pg/{tenant} (not the shared tenants folder), on that tenant's DB
+GET {{hosturl}}/migration/{{tenant}}/0000/promote
+
+### 11. Tenant folder z-order rollback
+GET {{hosturl}}/migration/{{tenant}}/z-order/rollback

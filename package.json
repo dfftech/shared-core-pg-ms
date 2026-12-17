@@ -26,6 +26,7 @@
     "drizzle-orm": "0.45.4",
     "elysia": "2.0.0-rc.3",
     "fast-csv": "5.0.8",
+    "isomorphic-git": "1.45.13",
     "kafkajs": "2.2.4",
     "marked": "18.2.0",
     "nodemailer": "10.5.0",
