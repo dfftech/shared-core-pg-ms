@@ -1,10 +1,10 @@
-# shared-migrations-pg-ms
+# shared-core-pg-ms
 
 Bun + Elysia 2 + Drizzle (PostgreSQL) core stack, built on **[shared-lib-pg](https://www.npmjs.com/package/shared-lib-pg)** (application, multi-tenant database, request context, Kafka logs, JWT). Utils come from **dff-util** (`CallHbs`, `CallLangText`, `LangCountryCode`, mappers).
 
 Layout: `src/main.ts` starts the `Application`; `src/config.ts` is the only file that reads env; `src/modules.ts` lists the modules; each module in `src/modules/{x}/` has `{x}.module.ts` → `{x}.controller.ts` → `{x}.service.ts` → `{x}.repository.ts` (+ `dto`, `mapper`, `entity`), following shared-lib-pg's `CODING_RULES.md`.
 
-Typical headers: `Authorization: Bearer <jwt>`, `x-tenant-id: <tenant>`, optional `x-branch-id: <branch>` (read by shared-lib-pg's `appPlugin`, logged as `branch_id`, available via `branch_id()` from `shared-lib-pg`, forwarded by `AppHttp`).
+Typical cookie: `cookie: token:<jwt>`, `x-tenant-id: <tenant>`, optional `x-branch-id: <branch>` (read by shared-lib-pg's `appPlugin`, logged as `branch_id`, available via `branch_id()` from `shared-lib-pg`, forwarded by `AppHttp`).
 
 Every successful response is a `ResponseType` from `dff-util` and carries `meta`: `{ requestId, timestamp, duration }` (`duration` in milliseconds). `appPlugin` adds it to every response (handlers do not build it); a `meta` value a handler sets itself, such as `requestId` in `query-report`, is kept. `ResponseType` is built only in controllers; services return plain data and throw `AppError(code)` for expected failures, which `appPlugin` turns into `{ data: null, error: code }`.
 
@@ -19,7 +19,7 @@ REST Client request files live under `docs/rest/` (one `.rest` file per module).
 ## Prerequisites
 
 - [Bun](https://bun.sh) 1.3 or newer (the Docker image uses 1.4.5).
-- PostgreSQL. The service reads its tables through the connection in `CORE_DB_URL` (one schema per tenant is possible through `search_path`, see below). This repository does **not** contain migrations or seed SQL; create the schema and seed rows (locales, templates, site content, query definitions, menu data) from your database project.
+- PostgreSQL. The service reads its tables through the connection in `CORE_DB_URL` (one schema per tenant is possible through `search_path`, see below). This repository does **not** contain core or seed SQL; create the schema and seed rows (locales, templates, site content, query definitions, menu data) from your database project.
 - Kafka, only for `/csv-sse` and optional request logs (`CORE_KAFKA_LOG_SEND=true`).
 - An SMTP or Microsoft Graph account for mail, and an S3-compatible bucket for `/sss-url`, both optional.
 
@@ -64,13 +64,13 @@ Port: `PORT` (default 4000). Other settings: see [Environment variables](#enviro
 ## Docker
 
 ```sh
-docker build -t shared-migrations-pg-ms .
+docker build -t shared-core-pg-ms .
 docker run --rm -p 8080:8080 \
   -e BASE_NAME=CORE \
   -e CORE_DB_URL='postgresql://user:***@host:5432/db' \
   -e CORE_API_JWT_SECRET='...' \
   -e CORE_ENCRYPT_KEY='...' \
-  shared-migrations-pg-ms
+  shared-core-pg-ms
 ```
 
 The image is a two-stage build on `oven/bun` (production dependencies in the first stage, distroless runtime, non-root user `65532`). It sets `PORT=8080`, so map port 8080 (the local default without Docker is 4000). `.dockerignore` excludes `.env*` and `docs`. Only `package.json` is copied for the install, so dependencies are resolved at build time (the lockfile is git-ignored).
@@ -86,7 +86,7 @@ Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY
 | `BASE_NAME` | `-` | Prefix for all other names (upper-cased) |
 | `PORT` | `4000` | HTTP port |
 | `HOST` | `0.0.0.0` | Bind address |
-| `<P>_SERVICE_NAME` | `shared-migrations-pg-ms` | Service name in logs |
+| `<P>_SERVICE_NAME` | `shared-core-pg-ms` | Service name in logs |
 | `<P>_MODULES_DISABLED` | empty | Comma separated module names (as in `src/modules.ts`) to skip |
 | `<P>_DB_URL` | empty | PostgreSQL URL; schema through `?options=-c%20search_path%3D<schema>` |
 | `<P>_DB_POOL_SIZE` | `10` | Pool size |
@@ -102,7 +102,7 @@ Every variable except `BASE_NAME`, `PORT` and `HOST` is named `${BASE_NAME}_<KEY
 | `<P>_LOG_RESPONSE` | `true` | Log response bodies |
 | `<P>_LOG_MASK_KEYS` | empty | Extra keys to mask, added to the shared-lib-pg defaults |
 | `<P>_KAFKA_BROKERS` | `192.168.1.2:29094` | Comma separated brokers. Set this explicitly. |
-| `<P>_KAFKA_CLIENT_ID` | `shared-migrations-pg-ms` | Kafka client id |
+| `<P>_KAFKA_CLIENT_ID` | `shared-core-pg-ms` | Kafka client id |
 | `<P>_KAFKA_SSL` | `false` | TLS to Kafka |
 | `<P>_KAFKA_USERNAME` / `_PASSWORD` / `_SASL_MECHANISM` | empty / empty / `plain` | SASL login. Without a user the service logs an error at start and connects unauthenticated. |
 | `<P>_KAFKA_LOG_SEND` | `false` | Ship request logs to Kafka |
@@ -265,7 +265,7 @@ Table `site_contents` (privacy policy, terms, about us, etc.). Content is **Mark
 - `GET /site-content-entity/:id`
 - `GET /site-content-get/:type` (for example `/site-content-get/PRIVACY_POLICIES`) returns the latest active version of that type (versions compared numerically, so `1.10` is newer than `1.9`). `lang` is an optional query param and defaults to `en-US`; if there is no row for the requested `lang`, it falls back to `en-US`. No active row for the type returns `data: null`.
 
-Seeded in migrations `0000` and `core-0000` (`en-US`, version `1.0`).
+Seeded in core `0000` and `core-0000` (`en-US`, version `1.0`).
 Seed data is not part of this repository.
 
 ---
@@ -526,7 +526,7 @@ These are current behaviours of the code, listed so nobody is surprised. They ar
 - OTPs are generated with `Math.random()` and failed attempts are not rate limited.
 - Mapping `compute` expressions are evaluated as JavaScript on the server. Access to the mapping save routes is restricted at server level, so only trusted callers can write them.
 - `aiSummary` mappings are a stub and always return `null`.
-- The repository has no migrations, seed SQL, lockfile or automated tests.
+- The repository has no core, seed SQL, lockfile or automated tests.
 - `elysia` is pinned to a release candidate (`2.0.0-rc.3`) and `shared-lib-pg` to `0.0.1`.
 
 ---
