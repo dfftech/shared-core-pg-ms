@@ -1,8 +1,8 @@
 {
   "name": "shared-migrations-pg-ms",
   "private": true,
-  "version": "0.0.1",
-  "description": "DFF core stack: Bun + Elysia 2 service on shared-lib-pg",
+  "version": "0.1.0",
+  "description": "Shared Migrations PG ms: Bun + Elysia 2 service on shared-lib-pg",
   "license": "MPL-2.0",
   "type": "module",
   "module": "src/main.ts",
