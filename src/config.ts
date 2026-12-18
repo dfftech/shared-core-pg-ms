@@ -67,7 +67,7 @@ export const appConfig: AppConfig = {
     clientId: parseText(readEnv("KAFKA_CLIENT_ID"), "shared-migrations-pg-ms"),
     isSsl: parseBoolean(readEnv("KAFKA_SSL"), false),
     sasl: kafkaSasl,
-    tenantTriggerTopic: parseText(readEnv("KAFKA_TENANT_TRIGGER_TOPIC"), BASE_NAME+"_TENANT_TRIGGER_ID"),
+    tenantTriggerTopic: parseText(readEnv("KAFKA_TENANT_TRIGGER_TOPIC"), ""),
     log: {
       isEnabled: parseBoolean(readEnv("KAFKA_LOG_SEND"), false),
       topic: parseText(readEnv("KAFKA_LOG_TOPIC"), "app-logs"),

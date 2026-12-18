@@ -203,3 +203,4 @@ env/
 
 # --- Migration repo clone (src/migrations, src/resources) ---
 /.migration/
+.migration
