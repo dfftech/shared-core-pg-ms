@@ -1,7 +1,7 @@
 {
   "name": "shared-core-pg-ms",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Shared core PG ms: Bun + Elysia 2 service on shared-lib-pg",
   "license": "MPL-2.0",
   "type": "module",
@@ -31,7 +31,7 @@
     "marked": "18.2.0",
     "nodemailer": "10.5.0",
     "pg": "8.23.1",
-    "shared-lib-pg": "0.1.2",
+    "shared-lib-pg": "0.1.3",
     "typebox": "1.4.7"
   }
 }
